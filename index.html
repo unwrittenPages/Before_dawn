@@ -56,19 +56,60 @@
 
    .end { text-align: center; margin-top: 2.5rem; color: #8a8275; text-indent: 0; }
 
-   .player {
-    position: sticky; top: 0; z-index: 10;
-    display: flex; align-items: center; gap: .6rem;
-    margin: -1rem 0 3rem; padding: .5rem .7rem;
-    background: #f1ece1; border: 1px solid #d9d1c0; border-radius: 10px;
+    .player {
+    position: sticky; top: 12px; z-index: 10;
+    display: flex; align-items: center;
+    height: 3.6rem; margin: -1rem 0 3rem; padding: 0 .7rem;
+    background: #f1ece1; border: 1px solid #d9d1c0; border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.08);
+    transition: height .4s ease, margin .4s ease;
   }
-  .player span { font-style: italic; }
-  .player audio { flex: 1; min-width: 0; }
+  /* высота меньше, отступ снизу больше: текст не прыгает */
+  .player.compact { height: 2.4rem; margin-bottom: 4.2rem; }
+
   .player button {
     font: inherit; font-size: .85rem; color: inherit; cursor: pointer;
     background: #fdfbf6; border: 1px solid #d9d1c0; border-radius: 6px;
     padding: 0 .5rem;
   }
+  .player #play {
+    flex: none; display: grid; place-items: center;
+    width: 2rem; height: 2rem; padding: 0; background: none; border: 0;
+  }
+  #play svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
+  #play .pause, #play.playing .go { display: none; }
+  #play.playing .pause { display: block; }
+
+  #seek {
+    flex: 1; min-width: 0; height: 1.4rem; margin: 0 0 0 .5rem;
+    appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer;
+    --p: 0%;
+  }
+  #seek::-webkit-slider-runnable-track {
+    height: 3px; border-radius: 3px;
+    background: linear-gradient(to right, currentColor var(--p), rgba(138,130,117,.35) var(--p));
+  }
+  #seek::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 11px; height: 11px; margin-top: -4px;
+    border-radius: 50%; background: currentColor;
+  }
+  #seek::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(138,130,117,.35); }
+  #seek::-moz-range-progress { height: 3px; border-radius: 3px; background: currentColor; }
+  #seek::-moz-range-thumb { width: 11px; height: 11px; border: 0; background: currentColor; }
+
+  .player .extra {
+    flex: none; overflow: hidden; white-space: nowrap;
+    max-width: 8rem; margin-left: .6rem;
+    transition: max-width .4s ease, margin .4s ease, padding .4s ease,
+                border-width .4s ease, opacity .3s ease, visibility .4s;
+  }
+  .player .label { font-style: italic; margin: 0 .4rem 0 0; }
+  .player .time { font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .player.compact .extra {
+    max-width: 0; margin: 0; padding: 0; border-width: 0;
+    opacity: 0; visibility: hidden;
+  }
+  @media (max-width: 600px) { .player .label { display: none; } }
   @media print { .player { display: none; } }
 
    #theme svg { display: block; width: 1.1rem; height: 1.6rem; }
@@ -83,9 +124,8 @@
     body.evening .note,
     body.evening .end,
     body.evening .break::after { color: #a8987c; }
-    body.evening .player { background: #332c23; border-color: #4a4133; }
+        body.evening .player { background: #332c23; border-color: #4a4133; }
     body.evening .player button { background: #28231d; border-color: #4a4133; }
-    body.evening .player audio { filter: invert(.88) sepia(.35); }
   }
 </style>
 </head>
@@ -97,10 +137,16 @@
 </header>
 
  <div class="player">
-  <span>Слушать</span>
-  <audio id="audio" controls preload="metadata" src="audio.mp3"></audio>
-  <button id="speed" type="button" aria-label="Скорость чтения">1×</button>
-    <button id="theme" type="button" aria-label="Вечерний режим" title="Вечерний режим">
+  <span class="extra label">Слушать</span>
+  <button id="play" type="button" aria-label="Слушать или пауза">
+    <svg class="go" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>
+    <svg class="pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+  </button>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Место в записи">
+  <span class="extra time" id="time">0:00</span>
+  <audio id="audio" preload="metadata" src="audio.mp3"></audio>
+  <button class="extra" id="speed" type="button" aria-label="Скорость чтения">1×</button>
+  <button class="extra" id="theme" type="button" aria-label="Вечерний режим" title="Вечерний режим">
     <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
       <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>
     </svg>
@@ -289,6 +335,38 @@
     const on = document.body.classList.toggle('evening');
     try { localStorage.setItem('theme', on ? 'evening' : 'day'); } catch (e) {}
   };
+
+
+    const player = document.querySelector('.player');
+  const play = document.getElementById('play');
+  const seek = document.getElementById('seek');
+  const time = document.getElementById('time');
+
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+  function update() {
+    const d = audio.duration || 0;
+    const part = d ? audio.currentTime / d : 0;
+    seek.value = part * 1000;
+    seek.style.setProperty('--p', part * 100 + '%');
+    time.textContent = fmt(audio.currentTime) + (d ? ' / ' + fmt(d) : '');
+  }
+  ['timeupdate', 'loadedmetadata', 'seeked'].forEach(e => audio.addEventListener(e, update));
+  update();
+
+  play.onclick = () => audio.paused ? audio.play() : audio.pause();
+  audio.addEventListener('play', () => play.classList.add('playing'));
+  audio.addEventListener('pause', () => play.classList.remove('playing'));
+
+  seek.oninput = () => {
+    if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration;
+  };
+
+  function shrink() {
+    player.classList.toggle('compact', player.getBoundingClientRect().top <= 13);
+  }
+  window.addEventListener('scroll', shrink, { passive: true });
+  shrink();
 </script>
 </body>
 </html>
