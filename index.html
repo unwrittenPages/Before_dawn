@@ -127,6 +127,51 @@
         body.evening .player { background: #332c23; border-color: #4a4133; }
     body.evening .player button { background: #28231d; border-color: #4a4133; }
   }
+
+   /* размер текста */
+  @property --scale { syntax: "<number>"; inherits: true; initial-value: 1; }
+  :root { --scale: 1; --base: 20px; transition: --scale .35s ease; }
+
+  h1 { font-size: 1.92em; }
+  h2 { font-size: 1.2em; }
+  .note { font-size: .75em; }
+  .player { font-size: var(--base); }
+
+  .sizer { display: flex; justify-content: center; gap: .5rem; }
+  .sizer button {
+    font: inherit; font-size: 18px; line-height: 1; color: inherit; cursor: pointer;
+    min-width: 46px; height: 36px; background: transparent;
+    border: 1px solid rgba(138,130,117,.4); border-radius: 8px;
+  }
+  .sizer button:disabled { opacity: .35; cursor: default; }
+
+  @media screen {
+    body { font-size: calc(var(--base) * var(--scale)); }
+    main {
+      max-width: min(calc(40rem * var(--scale)), max(40rem, calc(100vw - 200px)));
+    }
+  }
+
+  /* телефон */
+  @media screen and (max-width: 600px) {
+    :root { --base: 18px; }
+    main {
+      max-width: none; box-shadow: none; min-height: 100vh;
+      padding: 2rem max(1.1rem, env(safe-area-inset-right)) 3rem
+               max(1.1rem, env(safe-area-inset-left));
+    }
+    body.evening main { box-shadow: none; }
+    h1 { font-size: 1.7em; }
+    h2 { margin-top: 3rem; }
+    .note { font-size: .8em; }
+    .player { top: 8px; margin-left: -.4rem; margin-right: -.4rem; padding: 0 .5rem; }
+    .player .extra { margin-left: .4rem; }
+    .player #play { width: 2.3rem; }
+    .sizer button { min-width: 56px; height: 42px; }
+  }
+  @media screen and (max-width: 380px) { .player .time { display: none; } }
+  @media print { .sizer { display: none; } }
+   .sizer #theme svg { margin: 0 auto; }
 </style>
 </head>
 <body>
@@ -134,6 +179,19 @@
 <header>
   <h1>Пока не рассвело</h1>
   <p class="part">Размышления в четырёх частях</p>
+     <div class="sizer">
+    <button id="smaller" type="button" aria-label="Уменьшить текст">A−</button>
+    <button id="bigger" type="button" aria-label="Увеличить текст">A+</button>
+    <button id="theme" type="button" aria-label="Вечерний режим" title="Вечерний режим">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>
+      </svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>
+      </svg>
+    </button>
+  </div>
 </header>
 
  <div class="player">
@@ -367,6 +425,21 @@
   }
   window.addEventListener('scroll', shrink, { passive: true });
   shrink();
+    const smaller = document.getElementById('smaller');
+  const bigger = document.getElementById('bigger');
+  let size = 1;
+  try { size = Number(localStorage.getItem('text-size')) || 1; } catch (e) {}
+
+  function setSize(v) {
+    size = Math.min(1.5, Math.max(0.9, Math.round(v * 10) / 10));
+    document.documentElement.style.setProperty('--scale', size);
+    smaller.disabled = size <= 0.9;
+    bigger.disabled = size >= 1.5;
+    try { localStorage.setItem('text-size', size); } catch (e) {}
+  }
+  smaller.onclick = () => setSize(size - 0.1);
+  bigger.onclick = () => setSize(size + 0.1);
+  setSize(size);
 </script>
 </body>
 </html>
