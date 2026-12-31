@@ -53,6 +53,23 @@
     main { margin: 0; padding: 2.5rem 1.25rem; }
     p { text-align: left; }
   }
+
+   .end { text-align: center; margin-top: 2.5rem; color: #8a8275; text-indent: 0; }
+
+   .player {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: .6rem;
+    margin: -1rem 0 3rem; padding: .5rem .7rem;
+    background: #f1ece1; border: 1px solid #d9d1c0; border-radius: 10px;
+  }
+  .player span { font-style: italic; }
+  .player audio { flex: 1; min-width: 0; }
+  .player button {
+    font: inherit; font-size: .85rem; color: inherit; cursor: pointer;
+    background: #fdfbf6; border: 1px solid #d9d1c0; border-radius: 6px;
+    padding: 0 .5rem;
+  }
+  @media print { .player { display: none; } }
 </style>
 </head>
 <body>
@@ -62,6 +79,12 @@
   <p class="part">Размышления в четырёх частях</p>
 </header>
 
+ <div class="player">
+  <span>Слушать</span>
+  <audio id="audio" controls preload="metadata" src="audio.mp3"></audio>
+  <button id="speed" type="button" aria-label="Скорость чтения">1×</button>
+</div>
+ 
 <h2 class="h-first">Часть первая</h2>
 <p class="note">Бог видел всё заранее: и первый смех, и первую могилу. Почему же Он всё-таки сказал: пусть будут другие?</p>
 
@@ -205,5 +228,31 @@
 
 <p class="end">❧</p>
 </main>
+ <script>
+  const audio = document.getElementById('audio');
+  const speed = document.getElementById('speed');
+  const KEY = 'audio-position';
+  const rates = [1, 1.25, 1.5, 0.85];
+  let r = 0;
+
+  speed.onclick = () => {
+    r = (r + 1) % rates.length;
+    audio.playbackRate = rates[r];
+    speed.textContent = rates[r] + '×';
+  };
+
+  function restore() {
+    try {
+      const t = Number(localStorage.getItem(KEY));
+      if (t) audio.currentTime = t;
+    } catch (e) {}
+  }
+  if (audio.readyState >= 1) restore();
+  else audio.addEventListener('loadedmetadata', restore, { once: true });
+
+  audio.addEventListener('timeupdate', () => {
+    try { localStorage.setItem(KEY, audio.currentTime); } catch (e) {}
+  });
+</script>
 </body>
 </html>
