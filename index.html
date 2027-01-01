@@ -63,7 +63,6 @@
     p { text-align: left; }
   }
 
-   .end { text-align: center; margin-top: 2.5rem; color: #8a8275; text-indent: 0; }
 
     .player {
     position: sticky; top: 12px; z-index: 10;
@@ -71,11 +70,8 @@
     height: 3.6rem; margin: -1rem 0 3rem; padding: 0 .7rem;
     background: #f1ece1; border: 1px solid #d9d1c0; border-radius: 12px;
     box-shadow: 0 4px 14px rgba(0,0,0,.08);
-    transition: height .4s ease, margin .4s ease;
   }
-  /* высота меньше, отступ снизу больше: текст не прыгает */
-  .player.compact { height: 2.4rem; margin-bottom: 4.2rem; }
-
+  
   .player button {
     font: inherit; font-size: .85rem; color: inherit; cursor: pointer;
     background: #fdfbf6; border: 1px solid #d9d1c0; border-radius: 6px;
@@ -185,10 +181,9 @@
    /* кружок плеера */
   .player {
     box-sizing: border-box; width: 100%; top: max(8px, env(safe-area-inset-top));
-    transition: width .45s ease, height .45s ease, margin .45s ease, padding .45s ease,
-                border-radius .45s ease, background-color .45s ease;
+   
   }
-  #seek { transition: flex-grow .45s ease, margin .45s ease, opacity .25s ease; }
+ 
   .player::after {
     content: ""; position: absolute; inset: -1px; border-radius: 50%;
     pointer-events: none; opacity: 0; transition: opacity .3s ease;
@@ -237,11 +232,7 @@
   @media print { #up { display: none; } }
    /* без «хвоста» при сворачивании */
   .player { overflow: hidden; }
-  .player::after { inset: 0; }   /* чтобы кольцо не обрезалось */
-  .player.bubble .extra {
-    transition: max-width .2s ease, margin .2s ease, padding .2s ease,
-                border-width .2s ease, opacity .1s ease, visibility .1s;
-  }
+  
 
    main { border-radius: 13px; }
 
@@ -295,8 +286,7 @@
   #auto-toggle { width: 50px; }
   #auto svg { width: 24px; height: 24px; fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  #auto .pause, #auto.on .go { display: none; }
-  #auto.on .pause { display: block; }
+ 
   #auto .more {
     width: 0; overflow: hidden; opacity: 0; visibility: hidden; text-align: center;
     transition: width .35s ease, opacity .25s ease, visibility .35s;
@@ -325,19 +315,7 @@
   }
   body.evening #auto { background: rgba(51,44,35,.65); }
 
-  /* телефон: всё справа */
-  @media screen and (max-width: 600px) {
-    .player.bubble { margin-left: calc(100% - 2.05rem); margin-right: -.7rem; }
-
-    #auto { left: auto; right: 16px; }
-    #auto-toggle { order: 1; }   /* кнопка остаётся у края, панель растёт влево */
-            #up { right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); }
-    #auto { transition: right .35s ease; }
-    body:has(#up.show) #auto { right: 78px; }
-
-    .hint.low { left: auto; right: 16px; transform-origin: bottom right; }
-    .hint.low::after { left: auto; right: 19px; }
-  }
+  
 
    /* всё справа, и на компьютере */
   #auto { left: auto; right: 16px; transition: right .35s ease; }
@@ -373,7 +351,7 @@
   body.evening .player.bubble, body.evening #auto { background: rgba(51,44,35,.85); }
 
   @media screen and (max-width: 600px) {
-    .player.bubble { margin-left: calc(100% - 2.05rem); }
+        .player.bubble { margin-left: calc(100% - 2.05rem); margin-right: -.7rem; }
   }
 
     /* волна смены темы: мягкий край */
@@ -392,10 +370,7 @@
   .player #play { border-radius: 12px; }
    /* мягкий отклик на нажатие */
   .player #play.tap { animation: tap .9s ease; }
-  @keyframes tap {
-    0%, 100% { background-color: transparent; }
-    30%, 45% { background-color: rgba(138,130,117,.25); }
-  }
+ 
   .player.bubble #play { border-radius: 50%; }
 
   /* плавный кружочек на дорожке */
@@ -473,7 +448,6 @@
     :is(html[data-light] body:not(.evening), html[data-dark] body.evening) { background: var(--page); color: var(--ink); }
     :is(html[data-light] body:not(.evening), html[data-dark] body.evening) main { background: var(--sheet); }
     :is(html[data-light] body:not(.evening), html[data-dark] body.evening) :is(.note, .end, .break::after) { color: var(--muted); }
-    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) .break::after { color: var(--muted); }
     :is(html[data-light] body:not(.evening), html[data-dark] body.evening) :is(.player, .hint) { background: var(--panel); border-color: var(--line); color: var(--ink); }
     :is(html[data-light] body:not(.evening), html[data-dark] body.evening) .player button { background: var(--sheet); border-color: var(--line); }
     :is(html[data-light] body:not(.evening), html[data-dark] body.evening) .player #play { background-color: transparent; }
@@ -528,15 +502,11 @@
     .player #play {
       transition: width .4s ease, height .4s ease, background-color .25s ease;
     }
-    .player #play:hover {
-      background-color: color-mix(in srgb, currentColor 10%, transparent) !important;
-    }
+   
 
     /* автопрокрутка */
-    #auto { transition: right .35s ease, box-shadow .3s ease; }
-    #auto:hover { box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+    #auto { transition: right .35s ease, box-shadow .3s ease; } 
     #auto button { border-radius: 50%; transition: background-color .25s ease; }
-    #auto button:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
   }
 
    @media (hover: hover) {
@@ -546,10 +516,6 @@
     :is(html[data-light] body:not(.evening), html[data-dark] body.evening) { --hov: var(--panel); }
     .sizer button:not(:disabled):hover { background: var(--hov); }
 
-    /* прежние подсветку и тень у пуска и автопрокрутки убираем */
-    .player #play:hover { background-color: transparent !important; }
-    #auto:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
-    #auto button:hover { background-color: transparent; }
 
     /* светящаяся граница */
     .player #play { position: relative; }
@@ -768,8 +734,6 @@
 </button>
  <div id="auto">
   <button id="auto-toggle" type="button" aria-label="Автопрокрутка">
-    <svg class="go" viewBox="0 0 24 24"><path d="M6 6l6 6 6-6M6 13l6 6 6-6"/></svg>
-    <svg class="pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>
   </button>
   <button class="more" id="auto-less" type="button" aria-label="Медленнее">−</button>
   <span class="more" id="auto-num">3</span>
@@ -807,10 +771,7 @@
     if (localStorage.getItem('theme') === 'evening') document.body.classList.add('evening');
   } catch (e) {}
 
-  theme.onclick = () => {
-    const on = document.body.classList.toggle('evening');
-    try { localStorage.setItem('theme', on ? 'evening' : 'day'); } catch (e) {}
-  };
+   
 
 
     const player = document.querySelector('.player');
@@ -830,7 +791,6 @@
   ['timeupdate', 'loadedmetadata', 'seeked'].forEach(e => audio.addEventListener(e, update));
   update();
 
-  play.onclick = () => audio.paused ? audio.play() : audio.pause();
   audio.addEventListener('play', () => play.classList.add('playing'));
   audio.addEventListener('pause', () => play.classList.remove('playing'));
 
@@ -861,10 +821,7 @@
     draw();
   }
 
-  play.onclick = () => {
-    hold();
-    audio.paused ? audio.play() : audio.pause();
-  };
+ 
   seek.addEventListener('input', hold);
   audio.addEventListener('play', draw);
   audio.addEventListener('pause', draw);
@@ -1474,6 +1431,46 @@
     letter.textContent = ch;
     return letter;
   }));
+
+    // управление с заблокированного экрана
+  if ('mediaSession' in navigator) {
+    const media = navigator.mediaSession;
+    media.metadata = new MediaMetadata({
+      title: 'Пока не рассвело',
+      artist: 'Размышления в четырёх частях',
+      artwork: [{ src: 'cover.png', sizes: '1024x1024', type: 'image/png' }]
+    });
+
+    const calmDown = () => { clearInterval(fadeTimer); leaving = false; audio.volume = 1; };
+    const seekTo = t => {
+      audio.currentTime = Math.min(Math.max(t, 0), audio.duration || 0);
+    };
+    const actions = {
+      play: () => { calmDown(); audio.play(); },
+      pause: () => { calmDown(); audio.pause(); },
+      seekbackward: d => seekTo(audio.currentTime - (d.seekOffset || 15)),
+      seekforward: d => seekTo(audio.currentTime + (d.seekOffset || 15)),
+      seekto: d => seekTo(d.seekTime)
+    };
+    Object.entries(actions).forEach(([name, handler]) => {
+      try { media.setActionHandler(name, handler); } catch (e) {}
+    });
+
+    const report = () => {
+      if (!audio.duration) return;
+      try {
+        media.setPositionState({
+          duration: audio.duration,
+          playbackRate: audio.playbackRate,
+          position: Math.min(audio.currentTime, audio.duration)
+        });
+      } catch (e) {}
+    };
+    ['loadedmetadata', 'play', 'pause', 'seeked', 'ratechange'].forEach(n => audio.addEventListener(n, report));
+  }
+
+  // чтение и прослушивание без интернета
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
  
 </body>
