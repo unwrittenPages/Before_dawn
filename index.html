@@ -259,6 +259,18 @@
   .player.bubble::after {
     transition: opacity .3s ease .4s;   /* появляется после сворачивания */
   }
+   .hint {
+    position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 20;
+    width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
+    padding: .6rem 1rem; border-radius: 8px; text-align: center;
+    font-size: 16px; line-height: 1.4; color: #403b31; background: #f1ece1;
+    border: 1px solid #d9d1c0; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    transform: translateX(-50%); pointer-events: none;
+    animation: hint 6s ease both;
+  }
+  @keyframes hint { 0%, 100% { opacity: 0; } 8%, 90% { opacity: 1; } }
+  body.evening .hint { color: #d9cbb0; background: #332c23; border-color: #4a4133; }
+  @media print { .hint { display: none; } }
 </style>
 </head>
 <body>
@@ -290,7 +302,7 @@
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Место в записи">
   <span class="extra time" id="time">0:00</span>
   <audio id="audio" preload="metadata" src="audio.mp3"></audio>
-  <button class="extra" id="speed" type="button" aria-label="Скорость чтения">1×</button>
+  <button class="extra" id="speed" type="button" aria-label="Скорость чтения">0.95×</button>
 </div>
  
 <h2 class="h-first">Часть первая</h2>
@@ -445,7 +457,8 @@
   const audio = document.getElementById('audio');
   const speed = document.getElementById('speed');
   const KEY = 'audio-position';
-  const rates = [1, 1.25, 1.5, 0.95];
+    const rates = [0.95, 1, 1.25, 1.5];
+  audio.defaultPlaybackRate = audio.playbackRate = rates[0];
   let r = 0;
 
   speed.onclick = () => {
@@ -602,6 +615,18 @@
     };
     frame = requestAnimationFrame(move);
   }
+    play.addEventListener('click', () => {
+    try {
+      if (localStorage.getItem('speed-hint')) return;
+      localStorage.setItem('speed-hint', '1');
+    } catch (e) {}
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.setAttribute('role', 'status');
+    hint.textContent = 'Скорость чтения можно изменить кнопкой 0.95× в плеере вверху страницы';
+    document.body.append(hint);
+    setTimeout(() => hint.remove(), 6000);
+  });
 </script>
  
 </body>
