@@ -1117,6 +1117,42 @@
       out.oncancel = () => { autoNum.textContent = autoLevel; };
     });
   });
+
+    // мягкий старт и мягкая остановка
+  let fadeTimer, leaving = false;
+
+  function fade(to, ms, done) {
+    clearInterval(fadeTimer);
+    const from = audio.volume, start = performance.now();
+    fadeTimer = setInterval(() => {
+      const t = Math.min((performance.now() - start) / ms, 1);
+      audio.volume = Math.min(1, Math.max(0, from + (to - from) * t));
+      if (t === 1) {
+        clearInterval(fadeTimer);
+        if (done) done();
+      }
+    }, 16);
+  }
+
+  play.onclick = () => {
+    hold();
+    if (audio.paused || leaving) {
+      leaving = false;
+      if (audio.paused) audio.volume = 0;
+      audio.play();
+      play.classList.add('playing');
+      fade(1, 400);
+    } else {
+      leaving = true;
+      play.classList.remove('playing');   // значок меняется сразу
+      fade(0, 350, () => {
+        leaving = false;
+        audio.pause();
+        audio.volume = 1;
+      });
+    }
+  };
+  
 </script>
  
 </body>
