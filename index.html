@@ -390,7 +390,12 @@
   button:focus, input:focus { outline: none; }
   button:focus-visible, input:focus-visible { outline: 2px solid rgba(138,130,117,.7); outline-offset: -2px; }
   .player #play { border-radius: 12px; }
-  .player #play:active { background: rgba(92,83,70,.18); }
+   /* мягкий отклик на нажатие */
+  .player #play.tap { animation: tap .9s ease; }
+  @keyframes tap {
+    0%, 100% { background-color: transparent; }
+    30%, 45% { background-color: rgba(138,130,117,.25); }
+  }
   .player.bubble #play { border-radius: 50%; }
 
   /* плавный кружочек на дорожке */
@@ -434,6 +439,22 @@
     #bar:not(.show):not(.grab) { opacity: 0; pointer-events: none; }
   }
   @media print { #bar { display: none; } }
+
+   /* значки плавно сменяют друг друга */
+  .player #play svg {
+    grid-area: 1 / 1; display: block;
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  .player #play .pause { display: block; opacity: 0; transform: scale(.5) rotate(-45deg); }
+  .player #play.playing .pause { opacity: 1; transform: none; }
+  .player #play.playing .go { display: block; opacity: 0; transform: scale(.5) rotate(45deg); }
+
+  /* кнопка мягко сжимается вместе с квадратиком */
+  @keyframes tap {
+    0%, 100% { background-color: transparent; transform: scale(1); }
+    30% { background-color: rgba(138,130,117,.25); transform: scale(.9); }
+    55% { background-color: rgba(138,130,117,.2); transform: scale(1); }
+  }
 </style>
 </head>
 <body>
@@ -1030,6 +1051,13 @@
   window.addEventListener('resize', placeBar);
   new ResizeObserver(placeBar).observe(document.body);
   placeBar();
+
+    play.addEventListener('click', () => {
+    play.classList.remove('tap');
+    void play.offsetWidth;   // чтобы анимация запускалась заново
+    play.classList.add('tap');
+  });
+  play.addEventListener('animationend', () => play.classList.remove('tap'));
 </script>
  
 </body>
