@@ -13,7 +13,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
- <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f2a44'/%3E%3Cpath d='M16 44a16 16 0 0 1 32 0z' fill='%23f2c46d'/%3E%3Cpath d='M10 44h44M32 14v8M14 24l6 6M50 24l-6 6' stroke='%23f2c46d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23403b31'/%3E%3Cpath d='M16 44a16 16 0 0 1 32 0z' fill='%23e6d8b8'/%3E%3Cpath d='M10 44h44M32 14v8M14 24l6 6M50 24l-6 6' stroke='%23e6d8b8' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
@@ -383,6 +383,34 @@
     position: fixed; z-index: 100; pointer-events: none; border-radius: 50%;
     box-sizing: border-box; border: 2px solid rgba(170,140,90,.55);
     box-shadow: 0 0 24px rgba(170,140,90,.35), inset 0 0 24px rgba(170,140,90,.35);
+  }
+
+   /* нажатие в цветах сайта вместо синего квадрата */
+  button, input { -webkit-tap-highlight-color: transparent; }
+  button:focus, input:focus { outline: none; }
+  button:focus-visible, input:focus-visible { outline: 2px solid rgba(138,130,117,.7); outline-offset: -2px; }
+  .player #play { border-radius: 12px; }
+  .player #play:active { background: rgba(92,83,70,.18); }
+  .player.bubble #play { border-radius: 50%; }
+
+  /* плавный кружочек на дорожке */
+  #seek::-webkit-slider-thumb { opacity: 0; }
+  #seek::-moz-range-thumb { opacity: 0; }
+  #dot {
+    position: absolute; left: 0; top: 50%; width: 11px; height: 11px; margin-top: -5.5px;
+    border-radius: 50%; background: currentColor; pointer-events: none;
+    will-change: transform; transition: opacity .2s;
+  }
+  .player.bubble #dot { opacity: 0; }
+
+  /* кружок плеера у правого края окна */
+  @media screen and (min-width: 601px) {
+    .player {
+      transition: width .5s cubic-bezier(.4,0,.2,1), margin .5s cubic-bezier(.4,0,.2,1),
+                  padding .5s cubic-bezier(.4,0,.2,1), transform .5s cubic-bezier(.4,0,.2,1),
+                  border-radius .5s, background-color .5s;
+    }
+    .player.bubble { transform: translateX(var(--out, 0px)); }
   }
 </style>
 </head>
@@ -909,6 +937,31 @@
       root.classList.remove('waving');
     });
   };
+
+    const seekDot = document.createElement('span');
+  seekDot.id = 'dot';
+  player.append(seekDot);
+  seek.step = 'any';
+
+  function glide() {
+    const part = audio.duration ? audio.currentTime / audio.duration : 0;
+    const x = seek.offsetLeft + part * (seek.offsetWidth - 11);
+    seekDot.style.transform = `translate3d(${x}px,0,0)`;
+    seek.style.setProperty('--p', part * 100 + '%');
+    requestAnimationFrame(glide);
+  }
+  glide();
+
+  // на сколько отнести кружок к краю окна
+  function bubbleOut() {
+    const m = document.querySelector('main');
+    const edge = m.getBoundingClientRect().right - parseFloat(getComputedStyle(m).paddingRight);
+    const out = Math.max(0, document.documentElement.clientWidth - 16 - edge);
+    player.style.setProperty('--out', out + 'px');
+  }
+  new ResizeObserver(bubbleOut).observe(document.querySelector('main'));
+  window.addEventListener('resize', bubbleOut);
+  bubbleOut();
 </script>
  
 </body>
