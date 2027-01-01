@@ -469,7 +469,7 @@
    let open = false, openedAt = 0;
 
   function draw() {
-    const stuck = player.getBoundingClientRect().top <= parseFloat(getComputedStyle(player).top) + 1;
+        const stuck = document.querySelector('header').getBoundingClientRect().bottom < 0;
      if (!stuck || Math.abs(window.scrollY - openedAt) > 10) open = false;
     const bar = open || (!audio.paused && !iphone);
     player.classList.toggle('compact', stuck);
