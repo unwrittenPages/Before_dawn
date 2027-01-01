@@ -534,19 +534,19 @@
   }
 
    /* волна по буквам заголовка */
-  body { --shine: #9b6c31; }
-    body.evening { --shine: #a1845c; }
-  html[data-light="white"] body:not(.evening) { --shine: #b07a1e; }
-  html[data-light="sepia"] body:not(.evening) { --shine: #b0491f; }
-  html[data-dark="coffee"] body.evening { --shine: #ee9254; }
-  html[data-dark="graphite"] body.evening { --shine: #7fb2ee; }
+  body { --shine: #8f7a5c; }
+  body.evening { --shine: #a1845c; }
+  html[data-light="white"] body:not(.evening) { --shine: #8a8172; }
+  html[data-light="sepia"] body:not(.evening) { --shine: #93714d; }
+  html[data-dark="coffee"] body.evening { --shine: #a9825f; }
+  html[data-dark="graphite"] body.evening { --shine: #7f90a6; }
 
   @keyframes hero-letter {
-    0%, 18%, 100% { color: inherit; }
-    9% { color: var(--shine); }
+    0%, 9%, 100% { color: inherit; }
+    4.5% { color: var(--shine); }
   }
   h1 .letter {
-    animation: hero-letter 5.6s linear infinite;
+    animation: hero-letter 11.2s linear infinite;
     animation-delay: calc(var(--i) * .1s);
   }
   @media print, (prefers-reduced-motion: reduce) { h1 .letter { animation: none; } }
