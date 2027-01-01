@@ -430,7 +430,6 @@
     <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>
   </svg>
 </button>
- <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
  <script type="module">
   const audio = document.getElementById('audio');
   const speed = document.getElementById('speed');
@@ -529,7 +528,7 @@
 
     up.onclick = () => {
     up.classList.add('fly');
-        setTimeout(() => lenis ? lenis.scrollTo(0) : window.scrollTo({ top: 0, behavior: 'smooth' }), 250);
+            setTimeout(goTop, 250);
   };
   up.addEventListener('animationend', () => up.classList.remove('fly'));
   window.addEventListener('scroll', draw, { passive: true });
@@ -551,8 +550,47 @@
   bigger.onclick = () => setSize(size + 0.1);
   setSize(size);
 
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lenis = window.Lenis && !calm ? new Lenis({ autoRaf: true, lerp: 0.09 }) : null;
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let goal = 0, pos = 0, vel = 0, last = 0, frame = 0;
+
+  const maxY = () => document.documentElement.scrollHeight - window.innerHeight;
+  const jump = y => window.scrollTo({ top: y, behavior: 'instant' });
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+
+  function step(now) {
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05);
+    const k = 11;  // меньше = мягче и медленнее
+    last = now;
+    vel += (k * k * (goal - pos) - 2 * k * vel) * dt;
+    pos += vel * dt;
+    jump(pos);
+    if (Math.abs(goal - pos) < 0.5 && Math.abs(vel) < 5) frame = 0;
+    else frame = requestAnimationFrame(step);
+  }
+
+  window.addEventListener('wheel', e => {
+    if (calm || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    if (!frame) { pos = goal = window.scrollY; vel = 0; last = performance.now(); }
+    goal = Math.max(0, Math.min(maxY(), goal + e.deltaY * (e.deltaMode === 1 ? 40 : 1)));
+    if (!frame) frame = requestAnimationFrame(step);
+  }, { passive: false });
+
+  ['mousedown', 'keydown', 'touchstart'].forEach(n => window.addEventListener(n, stop, { passive: true }));
+
+  // подъём стрелкой: плавный разгон и такое же торможение
+  function goTop() {
+    stop();
+    if (calm) return jump(0);
+    const from = window.scrollY, start = performance.now();
+    const move = now => {
+      const t = Math.min(Math.max(now - start, 0) / 1400, 1);
+      const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      jump(from * (1 - ease));
+      frame = t < 1 ? requestAnimationFrame(move) : 0;
+    };
+    frame = requestAnimationFrame(move);
+  }
 </script>
  
 </body>
