@@ -317,6 +317,27 @@
     border-color: transparent; border-top-color: rgba(255,252,244,.75);
   }
   body.evening .hint.low::after { border-bottom-color: transparent; border-top-color: rgba(60,52,41,.8); }
+
+   /* фон как у кружка плеера */
+  #auto {
+    background: rgba(241,236,225,.65); border-color: transparent;
+    box-shadow: 0 4px 14px rgba(0,0,0,.08);
+  }
+  body.evening #auto { background: rgba(51,44,35,.65); }
+
+  /* телефон: всё справа */
+  @media screen and (max-width: 600px) {
+    .player.bubble { margin-left: calc(100% - 2.05rem); margin-right: -.7rem; }
+
+    #auto { left: auto; right: 16px; }
+    #auto-toggle { order: 1; }   /* кнопка остаётся у края, панель растёт влево */
+            #up { right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); }
+    #auto { transition: right .35s ease; }
+    body:has(#up.show) #auto { right: 78px; }
+
+    .hint.low { left: auto; right: 16px; transform-origin: bottom right; }
+    .hint.low::after { left: auto; right: 19px; }
+  }
 </style>
 </head>
 <body>
