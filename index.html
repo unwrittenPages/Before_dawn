@@ -538,6 +538,34 @@
     #auto button { border-radius: 50%; transition: background-color .25s ease; }
     #auto button:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
   }
+
+   @media (hover: hover) {
+    /* фон кнопок = цвет строки плеера */
+    body { --hov: #f1ece1; --edge: 255,255,255; }
+    body.evening { --hov: #332c23; --edge: 255,240,214; }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) { --hov: var(--panel); }
+    .sizer button:not(:disabled):hover { background: var(--hov); }
+
+    /* прежние подсветку и тень у пуска и автопрокрутки убираем */
+    .player #play:hover { background-color: transparent !important; }
+    #auto:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+    #auto button:hover { background-color: transparent; }
+
+    /* светящаяся граница */
+    .player #play { position: relative; }
+    .player #play::after, #auto::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit;
+      padding: 1.5px; pointer-events: none;
+      background: linear-gradient(to bottom,
+        rgba(var(--edge), .1), rgba(var(--edge), .3) 50%, rgba(var(--edge), .95));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      opacity: 0; transition: opacity .45s ease;
+    }
+    body.evening .player #play::after, body.evening #auto::after { filter: opacity(.6); }
+    .player #play:hover::after, #auto:hover::after { opacity: 1; }
+  }
 </style>
 </head>
 <body>
