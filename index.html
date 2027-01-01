@@ -920,7 +920,7 @@
       const t = getComputedStyle(root, '::view-transition-group(probe)').transform;
       const m = new DOMMatrix(t === 'none' ? undefined : t);
       const cx = x + m.m41, cy = y + m.m42;
-      probe.remove();
+     
       const from = `${cx}px ${cy}px`, to = `${cx - s / 2}px ${cy - s / 2}px`;
       root.animate(
         [
@@ -931,7 +931,10 @@
       );
     }).catch(() => {});
 
-    vt.finished.finally(() => root.classList.remove('waving'));
+        vt.finished.finally(() => {
+      probe.remove();
+      root.classList.remove('waving');
+    });
   };
 
     const seekDot = document.createElement('span');
