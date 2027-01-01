@@ -248,6 +248,17 @@
    /* цвет выделения */
   ::selection { background: #e6d8b8; color: #221f1a; }
   body.evening ::selection { background: #5a4b34; color: #f3e7cc; }
+
+   /* кольцо не сплющивается: размер постоянный, меняется только прозрачность */
+  .player::after {
+    inset: auto; left: 0; top: 50%;
+    width: calc(2.75rem - 2px); height: calc(2.75rem - 2px);
+    transform: translateY(-50%);
+    transition: opacity .15s ease;
+  }
+  .player.bubble::after {
+    transition: opacity .3s ease .4s;   /* появляется после сворачивания */
+  }
 </style>
 </head>
 <body>
