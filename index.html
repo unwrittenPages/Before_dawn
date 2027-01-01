@@ -455,6 +455,7 @@
     30% { background-color: rgba(138,130,117,.25); transform: scale(.9); }
     55% { background-color: rgba(138,130,117,.2); transform: scale(1); }
   }
+ 
 </style>
 </head>
 <body>
@@ -1058,6 +1059,64 @@
     play.classList.add('tap');
   });
   play.addEventListener('animationend', () => play.classList.remove('tap'));
+
+    // стрелки перетекают в полоски
+  autoToggle.innerHTML = '<svg viewBox="0 0 24 24"><path/><path/></svg>';
+  const lines = autoToggle.querySelectorAll('path');
+  const shapes = [
+    [[6,6, 12,12, 18,6],  [9,6, 9,12, 9,18]],
+    [[6,13, 12,19, 18,13], [15,6, 15,12, 15,18]]
+  ];
+  let mix = 0, mixFrame = 0;
+
+  function drawIcon() {
+    lines.forEach((line, i) => {
+      const [a, b] = shapes[i];
+      const n = a.map((v, j) => v + (b[j] - v) * mix);
+      line.setAttribute('d', `M${n[0]} ${n[1]}L${n[2]} ${n[3]}L${n[4]} ${n[5]}`);
+    });
+  }
+
+  function morph() {
+    const from = mix, to = autoBox.classList.contains('on') ? 1 : 0;
+    const start = performance.now();
+    cancelAnimationFrame(mixFrame);
+    const run = now => {
+      const t = Math.min(Math.max(now - start, 0) / 450, 1);
+      mix = from + (to - from) * t * t * (3 - 2 * t);
+      drawIcon();
+      if (t < 1) mixFrame = requestAnimationFrame(run);
+    };
+    mixFrame = requestAnimationFrame(run);
+  }
+  drawIcon();
+  new MutationObserver(morph).observe(autoBox, { attributes: true, attributeFilter: ['class'] });
+
+  // плюс, минус и смена цифры
+  let shownLevel = autoLevel;
+  ['auto-less', 'auto-more'].forEach(id => {
+    const btn = document.getElementById(id);
+    btn.addEventListener('click', () => {
+      btn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }],
+        { duration: 300, easing: 'ease-out' });
+      const old = shownLevel;
+      shownLevel = autoLevel;
+      if (old === autoLevel) return;
+      const dir = autoLevel > old ? 1 : -1;
+      autoNum.getAnimations().forEach(a => a.cancel());
+      autoNum.textContent = old;
+      const out = autoNum.animate(
+        [{ transform: 'none', opacity: 1 }, { transform: `translateY(${-12 * dir}px)`, opacity: 0 }],
+        { duration: 140, easing: 'ease-in' });
+      out.onfinish = () => {
+        autoNum.textContent = autoLevel;
+        autoNum.animate(
+          [{ transform: `translateY(${12 * dir}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+          { duration: 220, easing: 'ease-out' });
+      };
+      out.oncancel = () => { autoNum.textContent = autoLevel; };
+    });
+  });
 </script>
  
 </body>
