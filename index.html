@@ -181,6 +181,48 @@
   @media screen and (max-width: 380px) { .player .time { display: none; } }
   @media print { .sizer { display: none; } }
    .sizer #theme svg { margin: 0 auto; }
+
+   /* кружок плеера */
+  .player {
+    box-sizing: border-box; width: 100%; top: max(8px, env(safe-area-inset-top));
+    transition: width .45s ease, height .45s ease, margin .45s ease, padding .45s ease,
+                border-radius .45s ease, background-color .45s ease;
+  }
+  #seek { transition: flex-grow .45s ease, margin .45s ease, opacity .25s ease; }
+  .player::after {
+    content: ""; position: absolute; inset: -1px; border-radius: 50%;
+    pointer-events: none; opacity: 0; transition: opacity .3s ease;
+    background: conic-gradient(currentColor var(--ring, 0%), rgba(138,130,117,.35) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  }
+  .player.bubble {
+    width: 2.75rem; height: 2.75rem; margin-bottom: 3.85rem; padding: 0;
+    border-radius: 1.4rem; border-color: transparent;
+    background: rgba(241,236,225,.65);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  body.evening .player.bubble { background: rgba(51,44,35,.65); border-color: transparent; }
+  .player.bubble::after { opacity: 1; transition-delay: .25s; }
+  .player.bubble #play { width: 100%; height: 100%; }
+  .player.bubble #seek { flex-grow: 0; width: 0; margin: 0; opacity: 0; visibility: hidden; }
+  @media screen and (max-width: 600px) {
+    .player { width: calc(100% + .8rem); }
+    .player.bubble { width: 2.75rem; margin-left: -.7rem; }
+  }
+
+  /* стрелка в начало */
+  #up {
+    position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+    font-size: 22px; color: inherit; background: rgba(241,236,225,.85);
+    border: 1px solid rgba(138,130,117,.4); z-index: 10;
+    opacity: 0; visibility: hidden; transform: translateY(12px);
+    transition: opacity .35s, transform .35s, visibility .35s;
+  }
+  #up.show { opacity: 1; visibility: visible; transform: none; }
+  body.evening #up { background: rgba(51,44,35,.85); }
+  @media print { #up { display: none; } }
 </style>
 </head>
 <body>
@@ -358,6 +400,7 @@
 
 <p class="end">❧</p>
 </main>
+ <button id="up" type="button" aria-label="К началу">↑</button>
  <script>
   const audio = document.getElementById('audio');
   const speed = document.getElementById('speed');
@@ -420,11 +463,43 @@
     if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration;
   };
 
-  function shrink() {
-    player.classList.toggle('compact', player.getBoundingClientRect().top <= 13);
+    const up = document.getElementById('up');
+  const iphone = /iPhone|iPod/.test(navigator.userAgent);
+   let open = false, openedAt = 0;
+
+  function draw() {
+    const stuck = player.getBoundingClientRect().top <= parseFloat(getComputedStyle(player).top) + 1;
+     if (!stuck || Math.abs(window.scrollY - openedAt) > 10) open = false;
+    const bar = open || (!audio.paused && !iphone);
+    player.classList.toggle('compact', stuck);
+    player.classList.toggle('bubble', stuck && !bar);
+
+    const left = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+    up.classList.toggle('show', left < 500 && window.scrollY > 500);
   }
-  window.addEventListener('scroll', shrink, { passive: true });
-  shrink();
+
+      function hold() {
+    if (!player.classList.contains('compact')) return;
+    open = true;
+    openedAt = window.scrollY;
+    draw();
+  }
+
+  play.onclick = () => {
+    hold();
+    audio.paused ? audio.play() : audio.pause();
+  };
+  seek.addEventListener('input', hold);
+  audio.addEventListener('play', draw);
+  audio.addEventListener('pause', draw);
+  audio.addEventListener('timeupdate', () => {
+    if (audio.duration) player.style.setProperty('--ring', audio.currentTime / audio.duration * 100 + '%');
+  });
+
+  up.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.addEventListener('scroll', draw, { passive: true });
+  window.addEventListener('resize', draw);
+  draw();
     const smaller = document.getElementById('smaller');
   const bigger = document.getElementById('bigger');
   let size = 1;
