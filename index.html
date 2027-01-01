@@ -211,17 +211,29 @@
     .player.bubble { width: 2.75rem; margin-left: -.7rem; }
   }
 
-  /* стрелка в начало */
+    /* стрелка в начало */
   #up {
-    position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
-    width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
-    font-size: 22px; color: inherit; background: rgba(241,236,225,.85);
-    border: 1px solid rgba(138,130,117,.4); z-index: 10;
-    opacity: 0; visibility: hidden; transform: translateY(12px);
+    -webkit-appearance: none; appearance: none;
+    position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: pointer;
+    color: #5c5346; background: rgba(241,236,225,.88);
+    border: 1px solid rgba(138,130,117,.45); box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    -webkit-tap-highlight-color: transparent; overflow: hidden;
+    opacity: 0; visibility: hidden; transform: translateY(16px) scale(.8);
     transition: opacity .35s, transform .35s, visibility .35s;
   }
+  #up svg { display: block; flex: none; width: 26px; height: 26px; }
   #up.show { opacity: 1; visibility: visible; transform: none; }
-  body.evening #up { background: rgba(51,44,35,.85); }
+  #up.show:active { transform: scale(.88); }
+  #up.fly svg { animation: fly .6s ease; }
+  @keyframes fly {
+    45%  { transform: translateY(-40px); opacity: 0; }
+    46%  { transform: translateY(40px); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+  body.evening #up { color: #d9cbb0; background: rgba(51,44,35,.88); }
   @media print { #up { display: none; } }
 </style>
 </head>
@@ -400,7 +412,11 @@
 
 <p class="end">❧</p>
 </main>
- <button id="up" type="button" aria-label="К началу">↑</button>
+ <button id="up" type="button" aria-label="К началу">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>
+  </svg>
+</button>
  <script>
   const audio = document.getElementById('audio');
   const speed = document.getElementById('speed');
@@ -497,7 +513,11 @@
     if (audio.duration) player.style.setProperty('--ring', audio.currentTime / audio.duration * 100 + '%');
   });
 
-  up.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    up.onclick = () => {
+    up.classList.add('fly');
+    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 250);
+  };
+  up.addEventListener('animationend', () => up.classList.remove('fly'));
   window.addEventListener('scroll', draw, { passive: true });
   window.addEventListener('resize', draw);
   draw();
