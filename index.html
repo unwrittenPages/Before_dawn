@@ -235,6 +235,13 @@
   }
   body.evening #up { color: #d9cbb0; background: rgba(51,44,35,.88); }
   @media print { #up { display: none; } }
+   /* без «хвоста» при сворачивании */
+  .player { overflow: hidden; }
+  .player::after { inset: 0; }   /* чтобы кольцо не обрезалось */
+  .player.bubble .extra {
+    transition: max-width .2s ease, margin .2s ease, padding .2s ease,
+                border-width .2s ease, opacity .1s ease, visibility .1s;
+  }
 </style>
 </head>
 <body>
