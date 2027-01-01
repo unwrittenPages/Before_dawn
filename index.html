@@ -1373,7 +1373,75 @@
     if (dot) pop(dot, [{ transform: 'scale(1)' }, { transform: 'scale(.8)' },
       { transform: 'scale(1.15)' }, { transform: 'scale(1)' }]);
   });
-  
+
+    // пружина у верхнего и нижнего края
+  const page = document.querySelector('main');
+  const noBounce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pull = 0, lastY = null, spring = null;
+
+  const atTop = () => window.scrollY <= 1;
+  const atEnd = () => window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 1;
+  const shift = y => page.style.transform = y ? `translateY(${y}px)` : '';
+
+  function release(from) {
+    shift(0);
+    spring = page.animate([
+      { transform: `translateY(${from}px)` },
+      { transform: `translateY(${-from * .22}px)`, offset: .45 },
+      { transform: `translateY(${from * .07}px)`, offset: .72 },
+      { transform: 'none' }
+    ], { duration: 600, easing: 'ease-out' });
+    spring.onfinish = spring.oncancel = () => spring = null;
+  }
+  const bump = y => { if (!noBounce && !spring && lastY === null) release(y); };
+
+  // палец тянет за край
+  window.addEventListener('touchstart', e => {
+    if (noBounce || e.touches.length > 1 || e.target.closest('#bar, #auto, .player, #up')) return;
+    spring?.cancel();
+    lastY = e.touches[0].clientY;
+    pull = 0;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', e => {
+    if (lastY === null) return;
+    const y = e.touches[0].clientY, dy = y - lastY;
+    lastY = y;
+        if (pull || (atEnd() && dy < 0)) {
+      const next = pull + dy;
+      pull = pull && Math.sign(next) !== Math.sign(pull) ? 0 : next;
+      shift(Math.sign(pull) * 70 * (1 - Math.exp(-Math.abs(pull) / 220)));
+    }
+  }, { passive: true });
+
+  ['touchend', 'touchcancel'].forEach(n => window.addEventListener(n, () => {
+    if (lastY === null) return;
+    lastY = null;
+    if (pull) release(Math.sign(pull) * 70 * (1 - Math.exp(-Math.abs(pull) / 220)));
+    pull = 0;
+  }, { passive: true }));
+
+  // колёсико у края
+  let wheelRest = 0;
+  window.addEventListener('wheel', e => {
+    if (e.ctrlKey || !((atTop() && e.deltaY < 0) || (atEnd() && e.deltaY > 0))) return;
+    const now = Date.now();
+    if (now - wheelRest > 250) bump(e.deltaY < 0 ? 22 : -22);
+    wheelRest = now;
+  }, { passive: true });
+
+  // быстрый бросок долетел до края
+  let prevY = window.scrollY, prevT = performance.now();
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY, t = performance.now();
+    const speed = (y - prevY) / Math.max(t - prevT, 1);
+        const touch = window.matchMedia('(pointer: coarse)').matches;
+    const hit = (atTop() && speed < -.6 && !touch) || (atEnd() && speed > .6);
+    // родной отскок выключаем только вдали от верха, чтобы обновление работало
+    document.documentElement.style.overscrollBehaviorY = y > 200 ? 'none' : '';
+    prevY = y; prevT = t;
+    if (hit) bump(Math.max(-30, Math.min(30, -speed * 14)));
+  }, { passive: true });
 </script>
  
 </body>
