@@ -338,6 +338,43 @@
     .hint.low { left: auto; right: 16px; transform-origin: bottom right; }
     .hint.low::after { left: auto; right: 19px; }
   }
+
+   /* всё справа, и на компьютере */
+  #auto { left: auto; right: 16px; transition: right .35s ease; }
+  #auto-toggle { order: 1; }
+  body:has(#up.show) #auto { right: 78px; }
+  .hint.low { left: auto; right: 16px; transform-origin: bottom right; }
+  .hint.low::after { left: auto; right: 19px; }
+
+  /* плавное сворачивание: высота не меняется */
+  .player, .player.compact, .player.bubble {
+    height: 2.75rem; margin-top: -1rem; margin-bottom: 3rem;
+  }
+  .player {
+    transition: width .4s cubic-bezier(.4,0,.2,1), margin .4s cubic-bezier(.4,0,.2,1),
+                padding .4s cubic-bezier(.4,0,.2,1), border-radius .4s, background-color .4s;
+  }
+  .player.bubble {
+    margin-left: calc(100% - 2.75rem);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  #seek {
+    flex: 1 1 0; width: 0;
+    transition: flex-grow .4s cubic-bezier(.4,0,.2,1), margin .4s cubic-bezier(.4,0,.2,1), opacity .25s;
+  }
+  .player #play { transition: width .4s cubic-bezier(.4,0,.2,1), height .4s cubic-bezier(.4,0,.2,1); }
+  .player .extra, .player.bubble .extra {
+    transition: max-width .4s cubic-bezier(.4,0,.2,1), margin .4s cubic-bezier(.4,0,.2,1),
+                padding .4s cubic-bezier(.4,0,.2,1), border-width .4s, opacity .2s, visibility .4s;
+  }
+
+  /* одинаковый фон у кружков */
+  .player.bubble, #auto { background: rgba(241,236,225,.85); }
+  body.evening .player.bubble, body.evening #auto { background: rgba(51,44,35,.85); }
+
+  @media screen and (max-width: 600px) {
+    .player.bubble { margin-left: calc(100% - 2.05rem); }
+  }
 </style>
 </head>
 <body>
