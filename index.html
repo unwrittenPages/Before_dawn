@@ -615,7 +615,7 @@
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Место в записи">
   <span class="extra time" id="time">0:00</span>
   <audio id="audio" preload="metadata" src="audio.mp3"></audio>
-  <button class="extra" id="speed" type="button" aria-label="Скорость чтения">0.95×</button>
+  <button class="extra" id="speed" type="button" aria-label="Скорость чтения">1×</button>
 </div>
  
 <h2 class="h-first">Часть первая</h2>
@@ -779,7 +779,7 @@
   const audio = document.getElementById('audio');
   const speed = document.getElementById('speed');
   const KEY = 'audio-position';
-    const rates = [0.95, 1, 1.25, 1.5];
+     const rates = [1, 1.25, 1.5, 0.95];
   audio.defaultPlaybackRate = audio.playbackRate = rates[0];
   let r = 0;
 
