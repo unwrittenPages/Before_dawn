@@ -909,10 +909,19 @@
     const root = document.documentElement;
     root.classList.add('waving');
 
+        // метка в углу экрана, чтобы узнать сдвиг на телефоне
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;view-transition-name:probe';
+    document.body.append(probe);
+
     const vt = document.startViewTransition(swap);
 
     vt.ready.then(() => {
-      const from = `${x}px ${y}px`, to = `${x - s / 2}px ${y - s / 2}px`;
+      const t = getComputedStyle(root, '::view-transition-group(probe)').transform;
+      const m = new DOMMatrix(t === 'none' ? undefined : t);
+      const cx = x + m.m41, cy = y + m.m42;
+      probe.remove();
+      const from = `${cx}px ${cy}px`, to = `${cx - s / 2}px ${cy - s / 2}px`;
       root.animate(
         [
           { maskSize: '0px 0px', webkitMaskSize: '0px 0px', maskPosition: from, webkitMaskPosition: from },
