@@ -464,7 +464,8 @@
   };
 
     const up = document.getElementById('up');
-  const iphone = /iPhone|iPod/.test(navigator.userAgent);
+    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
    let open = false, openedAt = 0;
 
   function draw() {
