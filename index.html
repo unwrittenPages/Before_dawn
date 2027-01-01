@@ -244,6 +244,10 @@
   }
 
    main { border-radius: 8px; }
+
+   /* цвет выделения */
+  ::selection { background: #e6d8b8; color: #221f1a; }
+  body.evening ::selection { background: #5a4b34; color: #f3e7cc; }
 </style>
 </head>
 <body>
@@ -426,6 +430,7 @@
     <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>
   </svg>
 </button>
+ <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
  <script>
   const audio = document.getElementById('audio');
   const speed = document.getElementById('speed');
@@ -524,7 +529,7 @@
 
     up.onclick = () => {
     up.classList.add('fly');
-    setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 250);
+        setTimeout(() => lenis ? lenis.scrollTo(0) : window.scrollTo({ top: 0, behavior: 'smooth' }), 250);
   };
   up.addEventListener('animationend', () => up.classList.remove('fly'));
   window.addEventListener('scroll', draw, { passive: true });
@@ -545,6 +550,10 @@
   smaller.onclick = () => setSize(size - 0.1);
   bigger.onclick = () => setSize(size + 0.1);
   setSize(size);
+
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lenis = window.Lenis && !calm ? new Lenis({ autoRaf: true, lerp: 0.09 }) : null;
 </script>
+ 
 </body>
 </html>
