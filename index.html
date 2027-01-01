@@ -566,6 +566,24 @@
     body.evening .player #play::after, body.evening #auto::after { filter: opacity(.6); }
     .player #play:hover::after, #auto:hover::after { opacity: 1; }
   }
+
+   /* волна по буквам заголовка */
+  body { --shine: #9b6c31; }
+  body.evening { --shine: #f0b65c; }
+  html[data-light="white"] body:not(.evening) { --shine: #b07a1e; }
+  html[data-light="sepia"] body:not(.evening) { --shine: #b0491f; }
+  html[data-dark="coffee"] body.evening { --shine: #ee9254; }
+  html[data-dark="graphite"] body.evening { --shine: #7fb2ee; }
+
+  @keyframes hero-letter {
+    0%, 18%, 100% { color: inherit; }
+    9% { color: var(--shine); }
+  }
+  h1 .letter {
+    animation: hero-letter 5.6s linear infinite;
+    animation-delay: calc(var(--i) * .1s);
+  }
+  @media print, (prefers-reduced-motion: reduce) { h1 .letter { animation: none; } }
 </style>
 </head>
 <body>
@@ -1442,6 +1460,20 @@
     prevY = y; prevT = t;
     if (hit) bump(Math.max(-30, Math.min(30, -speed * 14)));
   }, { passive: true });
+
+    // заголовок по буквам
+  const title = document.querySelector('header h1');
+  const titleText = title.textContent.trim();
+  title.setAttribute('aria-label', titleText);
+  title.replaceChildren(...[...titleText].map((ch, i) => {
+    if (ch === ' ') return ' ';
+    const letter = document.createElement('span');
+    letter.className = 'letter';
+    letter.style.setProperty('--i', i);
+    letter.setAttribute('aria-hidden', 'true');
+    letter.textContent = ch;
+    return letter;
+  }));
 </script>
  
 </body>
