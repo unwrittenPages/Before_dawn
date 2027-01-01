@@ -1291,6 +1291,33 @@
   window.addEventListener('scroll', () => {
     if (tonePanel.classList.contains('open') && Math.abs(window.scrollY - tonesY) > 10) openTones(false);
   }, { passive: true });
+
+    // анимация значков при нажатии
+  const pop = (el, frames, ms = 450) =>
+    el.animate(frames, { duration: ms, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+
+  [['smaller', .65], ['bigger', 1.45]].forEach(([id, scale]) => {
+    const btn = document.getElementById(id);
+    btn.innerHTML = `<span style="display:inline-block">${btn.textContent}</span>`;
+    btn.addEventListener('click', () => pop(btn.firstChild,
+      [{ transform: 'scale(1)' }, { transform: `scale(${scale})` }, { transform: 'scale(1)' }]));
+  });
+
+  theme.addEventListener('click', () => theme.querySelectorAll('svg').forEach(icon => pop(icon,
+    [{ transform: 'rotate(-120deg) scale(.4)' }, { transform: 'none' }], 700)));
+
+  toneBtn.addEventListener('click', () => pop(toneBtn.querySelector('svg'), [
+    { transform: 'none' },
+    { transform: 'rotate(-25deg) scale(1.25)' },
+    { transform: 'rotate(15deg) scale(1.1)' },
+    { transform: 'none' }
+  ], 600));
+
+  tonePanel.addEventListener('click', e => {
+    const dot = e.target.closest('button')?.querySelector('i');
+    if (dot) pop(dot, [{ transform: 'scale(1)' }, { transform: 'scale(.8)' },
+      { transform: 'scale(1.15)' }, { transform: 'scale(1)' }]);
+  });
   
 </script>
  
