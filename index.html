@@ -455,6 +455,55 @@
     30% { background-color: rgba(138,130,117,.25); transform: scale(.9); }
     55% { background-color: rgba(138,130,117,.2); transform: scale(1); }
   }
+
+   /* оттенки: по три для дня и вечера */
+  @media screen {
+    html[data-light="white"] body:not(.evening) {
+      --page:#e9e9e6; --sheet:#ffffff; --ink:#26262a; --muted:#6d6d72; --panel:#f2f2ef; --line:#dcdcd7;
+    }
+    html[data-light="sepia"] body:not(.evening) {
+      --page:#d9c9a8; --sheet:#f4e8cd; --ink:#4a3824; --muted:#7d6a4f; --panel:#eadbb9; --line:#d2bf97;
+    }
+    html[data-dark="coffee"] body.evening {
+      --page:#1a110c; --sheet:#2a1c14; --ink:#e2c9a8; --muted:#ab8f72; --panel:#38271c; --line:#513a2a;
+    }
+    html[data-dark="graphite"] body.evening {
+      --page:#141517; --sheet:#1e2023; --ink:#c9ccd1; --muted:#8d9199; --panel:#2a2d31; --line:#3c4046;
+    }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) { background: var(--page); color: var(--ink); }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) main { background: var(--sheet); }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) :is(.note, .end, .break::after) { color: var(--muted); }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) .break::after { color: var(--muted); }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) :is(.player, .hint) { background: var(--panel); border-color: var(--line); color: var(--ink); }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) .player button { background: var(--sheet); border-color: var(--line); }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) .player #play { background-color: transparent; }
+    :is(html[data-light] body:not(.evening), html[data-dark] body.evening) :is(.player.bubble, #auto, #up) {
+      background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--ink);
+    }
+  }
+
+  /* раскрывающийся выбор */
+  #tone svg { display: block; margin: 0 auto; width: 1.15rem; height: 1.15rem; }
+  .tones {
+    display: flex; justify-content: center; gap: 1.1rem; overflow: hidden;
+    max-height: 0; opacity: 0; visibility: hidden;
+    transition: max-height .4s ease, opacity .3s ease, visibility .4s;
+  }
+  .tones.open { max-height: 7rem; opacity: 1; visibility: visible; }
+  .tones button {
+    display: flex; flex-direction: column; align-items: center; gap: .3rem;
+    margin-top: .9rem; padding: 0; border: 0; background: none; color: inherit;
+    font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer;
+  }
+  .tones i {
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    font-size: 17px; border: 1px solid rgba(138,130,117,.5);
+    outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .25s, transform .25s;
+  }
+  .tones button:active i { transform: scale(.9); }
+  .tones button[aria-pressed="true"] i { outline-color: currentColor; }
+  body:not(.evening) .tones [data-mode="dark"], body.evening .tones [data-mode="light"] { display: none; }
+  @media print { .tones, #tone { display: none; } }
  
 </style>
 </head>
@@ -1152,6 +1201,58 @@
       });
     }
   };
+
+    // выбор оттенка
+  const toneList = [
+    ['light', '', 'Крем', '#fdfbf6', '#403b31'],
+    ['light', 'white', 'Белая', '#ffffff', '#26262a'],
+    ['light', 'sepia', 'Сепия', '#f4e8cd', '#4a3824'],
+    ['dark', '', 'Вечер', '#28231d', '#d9cbb0'],
+    ['dark', 'coffee', 'Кофе', '#2a1c14', '#e2c9a8'],
+    ['dark', 'graphite', 'Графит', '#1e2023', '#c9ccd1']
+  ];
+  const toneBtn = document.createElement('button');
+  toneBtn.id = 'tone';
+  toneBtn.type = 'button';
+  toneBtn.title = 'Оттенок страницы';
+  toneBtn.setAttribute('aria-label', 'Оттенок страницы');
+  toneBtn.setAttribute('aria-expanded', 'false');
+  toneBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.2-.6-1.4.2-2.8 1.8-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/></svg>';
+
+  const tonePanel = document.createElement('div');
+  tonePanel.className = 'tones';
+  const sizerRow = document.querySelector('.sizer');
+  sizerRow.append(toneBtn);
+  sizerRow.after(tonePanel);
+
+  const readTone = mode => { try { return localStorage.getItem('tone-' + mode) || ''; } catch (e) { return ''; } };
+
+  function setTone(mode, key) {
+    if (key) document.documentElement.dataset[mode] = key;
+    else delete document.documentElement.dataset[mode];
+    try { localStorage.setItem('tone-' + mode, key); } catch (e) {}
+    tonePanel.querySelectorAll(`[data-mode="${mode}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.key === key));
+  }
+
+  toneList.forEach(([mode, key, name, bg, ink]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.mode = mode;
+    b.dataset.key = key;
+    b.innerHTML = `<i style="background:${bg};color:${ink}">Аа</i>${name}`;
+    b.onclick = () => setTone(mode, key);
+    tonePanel.append(b);
+  });
+  ['light', 'dark'].forEach(mode => setTone(mode, readTone(mode)));
+
+  function openTones(open) {
+    tonePanel.classList.toggle('open', open);
+    toneBtn.setAttribute('aria-expanded', open);
+  }
+  toneBtn.onclick = () => openTones(!tonePanel.classList.contains('open'));
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#tone, .tones, #theme')) openTones(false);
+  });
   
 </script>
  
