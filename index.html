@@ -504,7 +504,13 @@
   .tones button[aria-pressed="true"] i { outline-color: currentColor; }
   body:not(.evening) .tones [data-mode="dark"], body.evening .tones [data-mode="light"] { display: none; }
   @media print { .tones, #tone { display: none; } }
- 
+
+   /* кружки выходят из палитры и втягиваются в неё */
+  .tones {
+    overflow: visible; opacity: 1; align-items: flex-start;
+    transition: max-height .35s ease .35s, visibility 0s .6s;
+  }
+  .tones.open { transition: max-height .35s ease, visibility 0s; }
 </style>
 </head>
 <body>
@@ -1253,6 +1259,38 @@
   document.addEventListener('click', e => {
     if (!e.target.closest('#tone, .tones, #theme')) openTones(false);
   });
+
+    // воронка в палитру
+  let tonesY = 0, tonesWere = false;
+
+  function flyTones() {
+    const open = tonePanel.classList.contains('open');
+    if (open === tonesWere) return;
+    tonesWere = open;
+    if (open) tonesY = window.scrollY;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const to = toneBtn.getBoundingClientRect();
+    [...tonePanel.children].filter(b => b.getClientRects().length).forEach((b, i) => {
+      b.getAnimations().forEach(a => a.cancel());
+      const r = b.getBoundingClientRect();
+      const dx = to.left + to.width / 2 - (r.left + r.width / 2);
+      const dy = to.top + to.height / 2 - (r.top + r.height / 2);
+      const frames = [
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${dx * .35}px, ${dy * .65}px) scale(.45, .8)`, opacity: .9, offset: .55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.05)`, opacity: 0 }
+      ];
+      b.animate(open ? frames.slice().reverse().map(f => ({ ...f, offset: f.offset && 1 - f.offset })) : frames,
+        { duration: 450, delay: i * 50, easing: 'cubic-bezier(.4,0,.2,1)', fill: open ? 'backwards' : 'forwards' });
+    });
+  }
+  new MutationObserver(flyTones).observe(tonePanel, { attributes: true, attributeFilter: ['class'] });
+
+  // сворачиваем, если пролистали больше 10 пикселей
+  window.addEventListener('scroll', () => {
+    if (tonePanel.classList.contains('open') && Math.abs(window.scrollY - tonesY) > 10) openTones(false);
+  }, { passive: true });
   
 </script>
  
