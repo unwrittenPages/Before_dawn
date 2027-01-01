@@ -375,6 +375,15 @@
   @media screen and (max-width: 600px) {
     .player.bubble { margin-left: calc(100% - 2.05rem); }
   }
+
+   /* волна смены темы */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  .waving, .waving * { transition: none !important; }
+  .wave {
+    position: fixed; z-index: 100; pointer-events: none; border-radius: 50%;
+    box-sizing: border-box; border: 2px solid rgba(170,140,90,.55);
+    box-shadow: 0 0 24px rgba(170,140,90,.35), inset 0 0 24px rgba(170,140,90,.35);
+  }
 </style>
 </head>
 <body>
@@ -755,14 +764,14 @@
     const autoBox = document.getElementById('auto');
   const autoToggle = document.getElementById('auto-toggle');
   const autoNum = document.getElementById('auto-num');
-  let autoOn = false, autoLevel = 3, autoPos = 0, autoLast = 0;
+  let autoOn = false, autoLevel = 2, autoPos = 0, autoLast = 0;
   let autoFrame = 0, autoHold = false, autoWait = 0, wake = null;
-  try { autoLevel = Number(localStorage.getItem('auto-level')) || 3; } catch (e) {}
+    try { autoLevel = Number(localStorage.getItem('auto-speed')) || 2; } catch (e) {}
 
   function autoSpeed(v) {
     autoLevel = Math.min(10, Math.max(1, v));
     autoNum.textContent = autoLevel;
-    try { localStorage.setItem('auto-level', autoLevel); } catch (e) {}
+        try { localStorage.setItem('auto-speed', autoLevel); } catch (e) {}
   }
 
    const sheet = document.querySelector('main');
@@ -795,7 +804,7 @@
       autoV = 0;
       nudge(0);
     } else if (now > autoWait) {
-      const target = 6 + (autoLevel - 1) * 5;
+            const target = [6, 9.9, 16, 21, 26, 31, 36, 41, 46, 51][autoLevel - 1];
       autoV += (target - autoV) * Math.min(1, dt * 2.5);
       autoPos += autoV * dt;
       sheet.style.willChange = 'translate';
@@ -856,6 +865,50 @@
     autoToggle.addEventListener('click', hide, { once: true });
   }
   window.addEventListener('scroll', autoTip, { passive: true });
+
+    theme.onclick = () => {
+    const swap = () => {
+      const on = document.body.classList.toggle('evening');
+      try { localStorage.setItem('theme', on ? 'evening' : 'day'); } catch (e) {}
+    };
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || still) return swap();
+
+    const b = theme.getBoundingClientRect();
+    const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const time = { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' };
+    const root = document.documentElement;
+    const waves = [];
+    root.classList.add('waving');
+
+    const vt = document.startViewTransition(() => {
+      swap();
+      [1, 2].forEach(i => {
+        const w = document.createElement('div');
+        w.className = 'wave';
+        w.style.cssText = `left:${x - R}px;top:${y - R}px;width:${2 * R}px;height:${2 * R}px;view-transition-name:wave${i};transform:scale(0)`;
+        document.body.append(w);
+        waves.push(w);
+      });
+    });
+
+    vt.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
+        { ...time, pseudoElement: '::view-transition-new(root)' }
+      );
+      waves.forEach((w, i) => w.animate(
+        [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }],
+        { ...time, delay: i * 160 }
+      ));
+    }).catch(() => {});
+
+    vt.finished.finally(() => {
+      waves.forEach(w => w.remove());
+      root.classList.remove('waving');
+    });
+  };
 </script>
  
 </body>
