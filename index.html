@@ -271,6 +271,35 @@
   @keyframes hint { 0%, 100% { opacity: 0; } 8%, 90% { opacity: 1; } }
   body.evening .hint { color: #d9cbb0; background: #332c23; border-color: #4a4133; }
   @media print { .hint { display: none; } }
+
+   /* автопрокрутка */
+  #auto {
+    position: fixed; left: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 10;
+    display: flex; align-items: center; height: 52px; border-radius: 26px;
+    color: #5c5346; background: rgba(241,236,225,.88);
+    border: 1px solid rgba(138,130,117,.45); box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    -webkit-user-select: none; user-select: none;
+  }
+  #auto button {
+    flex: none; display: flex; align-items: center; justify-content: center;
+    height: 50px; padding: 0; border: 0; background: none; color: inherit;
+    font: inherit; font-size: 24px; cursor: pointer;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  #auto-toggle { width: 50px; }
+  #auto svg { width: 24px; height: 24px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #auto .pause, #auto.on .go { display: none; }
+  #auto.on .pause { display: block; }
+  #auto .more {
+    width: 0; overflow: hidden; opacity: 0; visibility: hidden; text-align: center;
+    transition: width .35s ease, opacity .25s ease, visibility .35s;
+  }
+  #auto.on .more { width: 38px; opacity: 1; visibility: visible; }
+  #auto-num { font-size: 16px; font-variant-numeric: tabular-nums; }
+  body.evening #auto { color: #d9cbb0; background: rgba(51,44,35,.88); }
+  @media print { #auto { display: none; } }
 </style>
 </head>
 <body>
@@ -453,6 +482,15 @@
     <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>
   </svg>
 </button>
+ <div id="auto">
+  <button id="auto-toggle" type="button" aria-label="Автопрокрутка">
+    <svg class="go" viewBox="0 0 24 24"><path d="M6 6l6 6 6-6M6 13l6 6 6-6"/></svg>
+    <svg class="pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>
+  </button>
+  <button class="more" id="auto-less" type="button" aria-label="Медленнее">−</button>
+  <span class="more" id="auto-num">3</span>
+  <button class="more" id="auto-more" type="button" aria-label="Быстрее">+</button>
+</div>
  <script type="module">
   const audio = document.getElementById('audio');
   const speed = document.getElementById('speed');
@@ -627,6 +665,61 @@
     document.body.append(hint);
     setTimeout(() => hint.remove(), 6000);
   });
+
+    const autoBox = document.getElementById('auto');
+  const autoToggle = document.getElementById('auto-toggle');
+  const autoNum = document.getElementById('auto-num');
+  let autoOn = false, autoLevel = 3, autoPos = 0, autoLast = 0;
+  let autoFrame = 0, autoHold = false, autoWait = 0, wake = null;
+  try { autoLevel = Number(localStorage.getItem('auto-level')) || 3; } catch (e) {}
+
+  function autoSpeed(v) {
+    autoLevel = Math.min(10, Math.max(1, v));
+    autoNum.textContent = autoLevel;
+    try { localStorage.setItem('auto-level', autoLevel); } catch (e) {}
+  }
+
+  function autoStop() {
+    autoOn = false;
+    cancelAnimationFrame(autoFrame);
+    autoBox.classList.remove('on');
+    if (wake) wake.release().catch(() => {});
+    wake = null;
+  }
+
+  function autoStep(now) {
+    const dt = Math.min(Math.max(now - autoLast, 0) / 1000, 0.05);
+    autoLast = now;
+    const smooth = typeof frame !== 'undefined' && frame;
+    if (autoHold || smooth || Math.abs(window.scrollY - autoPos) > 3) {
+      autoPos = window.scrollY;           // читатель листает сам
+      autoWait = now + 600;
+    } else if (now > autoWait) {
+      autoPos += (6 + (autoLevel - 1) * 5) * dt;
+      window.scrollTo({ top: autoPos, behavior: 'instant' });
+    }
+    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) return autoStop();
+    autoFrame = requestAnimationFrame(autoStep);
+  }
+
+  autoToggle.onclick = () => {
+    if (autoOn) return autoStop();
+    autoOn = true;
+    autoBox.classList.add('on');
+    autoPos = window.scrollY;
+    autoLast = performance.now();
+    autoWait = 0;
+    autoFrame = requestAnimationFrame(autoStep);
+    // не даём экрану погаснуть
+    navigator.wakeLock?.request('screen').then(w => autoOn ? wake = w : w.release()).catch(() => {});
+  };
+
+  document.getElementById('auto-less').onclick = () => autoSpeed(autoLevel - 1);
+  document.getElementById('auto-more').onclick = () => autoSpeed(autoLevel + 1);
+  window.addEventListener('touchstart', e => { if (!autoBox.contains(e.target)) autoHold = true; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(n => window.addEventListener(n, () => autoHold = false, { passive: true }));
+  document.getElementById('up').addEventListener('click', autoStop);
+  autoSpeed(autoLevel);
 </script>
  
 </body>
