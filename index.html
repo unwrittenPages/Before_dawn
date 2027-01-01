@@ -259,17 +259,22 @@
   .player.bubble::after {
     transition: opacity .3s ease .4s;   /* появляется после сворачивания */
   }
-   .hint {
-    position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 20;
-    width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box;
-    padding: .6rem 1rem; border-radius: 8px; text-align: center;
-    font-size: 16px; line-height: 1.4; color: #403b31; background: #f1ece1;
-    border: 1px solid #d9d1c0; box-shadow: 0 4px 16px rgba(0,0,0,.15);
-    transform: translateX(-50%); pointer-events: none;
-    animation: hint 6s ease both;
+    .hint {
+    position: fixed; z-index: 20; white-space: nowrap; pointer-events: none;
+    padding: .45rem .8rem; border-radius: 14px; font-size: 14px; line-height: 1.3;
+    color: #403b31; background: rgba(255,252,244,.6);
+    border: 1px solid rgba(138,130,117,.25); box-shadow: 0 6px 20px rgba(0,0,0,.12);
+    -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+    opacity: 0; transform: translateY(-6px) scale(.94); transform-origin: top right;
+    transition: opacity .45s ease, transform .45s ease;
   }
-  @keyframes hint { 0%, 100% { opacity: 0; } 8%, 90% { opacity: 1; } }
-  body.evening .hint { color: #d9cbb0; background: #332c23; border-color: #4a4133; }
+  .hint::after {
+    content: ""; position: absolute; right: 18px; bottom: 100%;
+    border: 6px solid transparent; border-bottom-color: rgba(255,252,244,.75);
+  }
+  .hint.show { opacity: 1; transform: none; }
+  body.evening .hint { color: #d9cbb0; background: rgba(60,52,41,.6); }
+  body.evening .hint::after { border-bottom-color: rgba(60,52,41,.8); }
   @media print { .hint { display: none; } }
 
    /* автопрокрутка */
@@ -300,6 +305,18 @@
   #auto-num { font-size: 16px; font-variant-numeric: tabular-nums; }
   body.evening #auto { color: #d9cbb0; background: rgba(51,44,35,.88); }
   @media print { #auto { display: none; } }
+
+   .hint.low {
+    left: 16px; bottom: calc(82px + env(safe-area-inset-bottom));
+    white-space: normal; width: max-content; max-width: calc(100vw - 32px);
+    box-sizing: border-box; transform: translateY(6px) scale(.94); transform-origin: bottom left;
+  }
+  .hint.low.show { transform: none; }
+  .hint.low::after {
+    right: auto; left: 19px; bottom: auto; top: 100%;
+    border-color: transparent; border-top-color: rgba(255,252,244,.75);
+  }
+  body.evening .hint.low::after { border-bottom-color: transparent; border-top-color: rgba(60,52,41,.8); }
 </style>
 </head>
 <body>
@@ -653,17 +670,28 @@
     };
     frame = requestAnimationFrame(move);
   }
-    play.addEventListener('click', () => {
+      play.addEventListener('click', () => {
+    if (player.classList.contains('compact')) return;  // кнопка скорости скрыта
     try {
       if (localStorage.getItem('speed-hint')) return;
       localStorage.setItem('speed-hint', '1');
     } catch (e) {}
+    const r0 = speed.getBoundingClientRect();
     const hint = document.createElement('div');
     hint.className = 'hint';
     hint.setAttribute('role', 'status');
-    hint.textContent = 'Скорость чтения можно изменить кнопкой 0.95× в плеере вверху страницы';
+    hint.textContent = 'Здесь настраивается скорость';
+    hint.style.top = r0.bottom + 12 + 'px';
+    hint.style.right = Math.max(8, document.documentElement.clientWidth - (r0.left + r0.width / 2) - 24) + 'px';
     document.body.append(hint);
-    setTimeout(() => hint.remove(), 6000);
+    requestAnimationFrame(() => requestAnimationFrame(() => hint.classList.add('show')));
+    const hide = () => {
+      hint.classList.remove('show');
+      setTimeout(() => hint.remove(), 500);
+      window.removeEventListener('scroll', hide);
+    };
+    setTimeout(hide, 4000);
+    window.addEventListener('scroll', hide, { passive: true });
   });
 
     const autoBox = document.getElementById('auto');
@@ -679,10 +707,22 @@
     try { localStorage.setItem('auto-level', autoLevel); } catch (e) {}
   }
 
+   const sheet = document.querySelector('main');
+  let autoV = 0;
+
+  // сдвиг на доли пикселя; плеер остаётся на месте
+  function nudge(px) {
+    sheet.style.translate = px ? `0 ${-px}px` : '';
+    player.style.translate = px ? `0 ${px}px` : '';
+  }
+
   function autoStop() {
     autoOn = false;
+    autoV = 0;
     cancelAnimationFrame(autoFrame);
     autoBox.classList.remove('on');
+    sheet.style.willChange = '';
+    nudge(0);
     if (wake) wake.release().catch(() => {});
     wake = null;
   }
@@ -694,9 +734,15 @@
     if (autoHold || smooth || Math.abs(window.scrollY - autoPos) > 3) {
       autoPos = window.scrollY;           // читатель листает сам
       autoWait = now + 600;
+      autoV = 0;
+      nudge(0);
     } else if (now > autoWait) {
-      autoPos += (6 + (autoLevel - 1) * 5) * dt;
+      const target = 6 + (autoLevel - 1) * 5;
+      autoV += (target - autoV) * Math.min(1, dt * 2.5);
+      autoPos += autoV * dt;
+      sheet.style.willChange = 'translate';
       window.scrollTo({ top: autoPos, behavior: 'instant' });
+      nudge(Math.max(-1, Math.min(1, autoPos - window.scrollY)));
     }
     if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) return autoStop();
     autoFrame = requestAnimationFrame(autoStep);
@@ -720,6 +766,38 @@
   ['touchend', 'touchcancel'].forEach(n => window.addEventListener(n, () => autoHold = false, { passive: true }));
   document.getElementById('up').addEventListener('click', autoStop);
   autoSpeed(autoLevel);
+
+    let tipY = window.scrollY, tipTime = 0, tipCount = 0;
+  const saved = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const save = k => { try { localStorage.setItem(k, '1'); } catch (e) {} };
+  autoToggle.addEventListener('click', () => save('auto-used'));
+
+  function autoTip() {
+    const y = window.scrollY, now = Date.now();
+    if (!autoOn && y > tipY + 2) {
+      if (now - tipTime > 800) tipCount++;   // новый заход листания вниз
+      tipTime = now;
+    }
+    tipY = y;
+    if (tipCount < 2 || y < 300) return;
+    window.removeEventListener('scroll', autoTip);
+    if (saved('auto-used') || saved('auto-hint')) return;
+    save('auto-hint');
+
+    const tip = document.createElement('div');
+    tip.className = 'hint low';
+    tip.setAttribute('role', 'status');
+    tip.textContent = 'Можно не листать: включите автопрокрутку';
+    document.body.append(tip);
+    requestAnimationFrame(() => requestAnimationFrame(() => tip.classList.add('show')));
+    const hide = () => {
+      tip.classList.remove('show');
+      setTimeout(() => tip.remove(), 500);
+    };
+    setTimeout(hide, 5000);
+    autoToggle.addEventListener('click', hide, { once: true });
+  }
+  window.addEventListener('scroll', autoTip, { passive: true });
 </script>
  
 </body>
