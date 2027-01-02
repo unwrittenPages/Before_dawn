@@ -598,6 +598,14 @@
   @media print, (prefers-reduced-motion: reduce) {
     header h1 { animation: none; background: none; -webkit-text-fill-color: currentColor; }
   }
+
+   /* удобная перемотка */
+  #seek { touch-action: none; height: 2.6rem; }
+  #dot { transition: opacity .2s, scale .2s ease; }
+  #dot.grab { scale: 1.6; }
+  @media (pointer: coarse) {
+    #dot { width: 16px; height: 16px; margin-top: -8px; }
+  }
 </style>
 </head>
 <body>
@@ -1121,7 +1129,7 @@
 
   function glide() {
     const part = audio.duration ? audio.currentTime / audio.duration : 0;
-    const x = seek.offsetLeft + part * (seek.offsetWidth - 11);
+       const x = seek.offsetLeft + part * (seek.offsetWidth - seekDot.offsetWidth);
     seekDot.style.transform = `translate3d(${x}px,0,0)`;
     seek.style.setProperty('--p', part * 100 + '%');
     requestAnimationFrame(glide);
@@ -1439,6 +1447,32 @@
 
   // чтение и прослушивание без интернета
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+    // перемотка: можно взяться за любое место полоски
+  let scrubbing = false;
+
+  function scrub(e) {
+    if (!audio.duration) return;
+    const r = seek.getBoundingClientRect(), d = seekDot.offsetWidth;
+    const p = Math.min(1, Math.max(0, (e.clientX - r.left - d / 2) / (r.width - d)));
+    audio.currentTime = p * audio.duration;
+    seek.value = p * 1000;
+  }
+  seek.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    scrubbing = true;
+    seek.setPointerCapture(e.pointerId);
+    seekDot.classList.add('grab');
+    navigator.vibrate?.(10);
+    hold();
+    scrub(e);
+  });
+  seek.addEventListener('pointermove', e => { if (scrubbing) scrub(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => seek.addEventListener(n, () => {
+    scrubbing = false;
+    seekDot.classList.remove('grab');
+  }));
+  seek.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 </script>
  
 </body>
