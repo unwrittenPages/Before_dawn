@@ -606,6 +606,11 @@
   @media (pointer: coarse) {
     #dot { width: 16px; height: 16px; margin-top: -8px; }
   }
+
+   html.flying body #auto, html.flying body #up, html.flying body .player.bubble {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html.flying header h1 { animation-play-state: paused; }
 </style>
 </head>
 <body>
@@ -860,6 +865,7 @@
    let open = false, openedAt = 0;
 
   function draw() {
+       if (document.documentElement.classList.contains('flying')) return;
         const stuck = document.querySelector('header').getBoundingClientRect().bottom < 0;
      if (!stuck || Math.abs(window.scrollY - openedAt) > 10) open = false;
     const bar = open || (!audio.paused && !iphone);
@@ -1483,10 +1489,18 @@
   seek.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
     // бросок полосы прокрутки: летит по инерции, у края пружинит
   let flingFrame = 0, trail = [];
-     const stopFling = () => {
-    cancelAnimationFrame(flingFrame);
+     const root = document.documentElement;
+
+  function land() {
     flingFrame = 0;
     nudge(0);
+    root.classList.remove('flying');
+    draw();
+  }
+  const stopFling = () => {
+    if (!flingFrame) return;
+    cancelAnimationFrame(flingFrame);
+    land();
   };
 
   // мягкое приседание: быстро уходит и долго, плавно возвращается
@@ -1504,27 +1518,24 @@
     document.querySelector('main').animate(frames, { duration: total, easing: 'linear' });
   }
 
-  function fling(speed) {
+    function fling(speed) {
     const TAU = 500;                         // торможение: больше, тем дольше
-    const from = window.scrollY, start = performance.now();
+    const from = window.scrollY, start = performance.now(), max = scrollRange();
+    root.classList.add('flying');
     const step = now => {
       const t = Math.max(now - start, 0);
       const k = Math.exp(-t / TAU);
       const y = from + speed * TAU * (1 - k);
       const v = speed * k;
-      const max = scrollRange();
       if (y <= 0 || y >= max) {
-        nudge(0);
         window.scrollTo({ top: y <= 0 ? 0 : max, behavior: 'instant' });
         const depth = Math.min(110, 28 + Math.abs(v) * 10);
         edgeBounce(y <= 0 ? depth : -depth);
-        flingFrame = 0;
-        return;
+        return land();
       }
       window.scrollTo({ top: y, behavior: 'instant' });
-      if (Math.abs(v) < .5) nudge(Math.max(-1, Math.min(1, y - window.scrollY)));   // доли пикселя
-      if (Math.abs(v) > .012) flingFrame = requestAnimationFrame(step);
-      else { flingFrame = 0; nudge(0); }
+      if (Math.abs(v) > .03) flingFrame = requestAnimationFrame(step);
+      else land();
     };
     flingFrame = requestAnimationFrame(step);
   }
