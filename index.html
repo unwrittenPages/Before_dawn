@@ -541,15 +541,18 @@
   html[data-dark="coffee"] body.evening { --shine: #a9825f; }
   html[data-dark="graphite"] body.evening { --shine: #7f90a6; }
 
-  @keyframes hero-letter {
-    0%, 9%, 100% { color: inherit; }
-    4.5% { color: var(--shine); }
-  }
-  h1 .letter {
-    animation: hero-letter 11.2s linear infinite;
+    h1 .letter { position: relative; }
+  h1 .letter::after {
+    content: attr(data-ch); position: absolute; left: 0; top: 0;
+    color: var(--shine); opacity: 0; pointer-events: none;
+    animation: hero-glow 11.2s linear infinite;
     animation-delay: calc(var(--i) * .1s);
   }
-  @media print, (prefers-reduced-motion: reduce) { h1 .letter { animation: none; } }
+  @keyframes hero-glow {
+    0%, 9%, 100% { opacity: 0; }
+    4.5% { opacity: 1; }
+  }
+  @media print, (prefers-reduced-motion: reduce) { h1 .letter::after { animation: none; } }
 
    /* стрелка в одном стиле с автопрокруткой */
   #up { border-color: transparent; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
@@ -569,6 +572,24 @@
     }
     body.evening #up::after { filter: opacity(.6); }
     #up:hover::after { opacity: 1; }
+  }
+   /* на iPhone оставляем только родную полосу */
+  @supports (-webkit-touch-callout: none) {
+    #bar { display: none !important; }
+  }
+   .tones i { outline: none; transition: box-shadow .25s, transform .25s; }
+  .tones button[aria-pressed="true"] i { box-shadow: 0 0 0 2px currentColor; }
+
+   /* матовое стекло: плеер, автопрокрутка, стрелка */
+  body { --glass: rgba(241,236,225,.55); }
+  body.evening { --glass: rgba(51,44,35,.55); }
+  :is(html[data-light] body:not(.evening), html[data-dark] body.evening) {
+    --glass: color-mix(in srgb, var(--panel) 55%, transparent);
+  }
+  body .player.bubble, body #auto, body #up {
+    background: var(--glass) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+    backdrop-filter: blur(8px) saturate(140%) !important;
   }
 </style>
 </head>
@@ -1381,6 +1402,7 @@
     letter.style.setProperty('--i', i);
     letter.setAttribute('aria-hidden', 'true');
     letter.textContent = ch;
+       letter.dataset.ch = ch;
     return letter;
   }));
 
