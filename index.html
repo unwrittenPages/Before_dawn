@@ -1127,11 +1127,16 @@
   player.append(seekDot);
   seek.step = 'any';
 
+  let drawn = '';
   function glide() {
     const part = audio.duration ? audio.currentTime / audio.duration : 0;
-       const x = seek.offsetLeft + part * (seek.offsetWidth - seekDot.offsetWidth);
-    seekDot.style.transform = `translate3d(${x}px,0,0)`;
-    seek.style.setProperty('--p', part * 100 + '%');
+    const x = seek.offsetLeft + part * (seek.offsetWidth - seekDot.offsetWidth);
+    const now = x.toFixed(2) + '|' + part.toFixed(5);
+    if (now !== drawn) {
+      drawn = now;
+      seekDot.style.transform = `translate3d(${x}px,0,0)`;
+      seek.style.setProperty('--p', part * 100 + '%');
+    }
     requestAnimationFrame(glide);
   }
   glide();
