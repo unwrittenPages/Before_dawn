@@ -541,19 +541,7 @@
   html[data-dark="coffee"] body.evening { --shine: #a9825f; }
   html[data-dark="graphite"] body.evening { --shine: #7f90a6; }
 
-      h1 .word { display: inline-block; white-space: nowrap; }
-  h1 .letter { display: inline-block; position: relative; }
-  h1 .letter::after {
-    content: attr(data-ch); position: absolute; left: 0; top: 0;
-    color: var(--shine); opacity: 0; pointer-events: none;
-    animation: hero-glow 11.2s linear infinite;
-    animation-delay: calc(var(--i) * .1s);
-  }
-  @keyframes hero-glow {
-    0%, 9%, 100% { opacity: 0; }
-    4.5% { opacity: 1; }
-  }
-  @media print, (prefers-reduced-motion: reduce) { h1 .letter::after { animation: none; } }
+    
 
    /* стрелка в одном стиле с автопрокруткой */
   #up { border-color: transparent; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
@@ -591,6 +579,26 @@
     background: var(--glass) !important;
     -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
     backdrop-filter: blur(8px) saturate(140%) !important;
+  }
+     -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: blur(8px) !important;
+
+   /* пятно света пробегает по заголовку */
+  header h1 {
+    width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto;
+    background-image: linear-gradient(100deg,
+      currentColor 40%, var(--shine) 50%, currentColor 60%);
+    background-size: 300% 100%; background-position: 100% 0;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: glide-light 11.2s ease-in-out infinite;
+  }
+  @keyframes glide-light {
+    0% { background-position: 100% 0; }
+    30%, 100% { background-position: 0 0; }
+  }
+  @media print, (prefers-reduced-motion: reduce) {
+    header h1 { animation: none; background: none; -webkit-text-fill-color: currentColor; }
   }
 </style>
 </head>
@@ -1392,26 +1400,7 @@
   });
 
    
-      // заголовок по буквам
-  const title = document.querySelector('header h1');
-  const titleText = title.textContent.trim();
-  title.setAttribute('aria-label', titleText);
-  let n = 0;
-  title.replaceChildren(...titleText.split(' ').flatMap((word, w) => {
-    const box = document.createElement('span');
-    box.className = 'word';
-    box.setAttribute('aria-hidden', 'true');
-    for (const ch of word) {
-      const letter = document.createElement('span');
-      letter.className = 'letter';
-      letter.style.setProperty('--i', n++);
-      letter.dataset.ch = ch;
-      letter.textContent = ch;
-      box.append(letter);
-    }
-    n++;
-    return w ? [' ', box] : [box];
-  }));
+ 
 
     // управление с заблокированного экрана
   if ('mediaSession' in navigator) {
