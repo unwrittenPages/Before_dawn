@@ -541,7 +541,8 @@
   html[data-dark="coffee"] body.evening { --shine: #a9825f; }
   html[data-dark="graphite"] body.evening { --shine: #7f90a6; }
 
-    h1 .letter { position: relative; }
+      h1 .word { display: inline-block; white-space: nowrap; }
+  h1 .letter { display: inline-block; position: relative; }
   h1 .letter::after {
     content: attr(data-ch); position: absolute; left: 0; top: 0;
     color: var(--shine); opacity: 0; pointer-events: none;
@@ -1391,19 +1392,25 @@
   });
 
    
-    // заголовок по буквам
+      // заголовок по буквам
   const title = document.querySelector('header h1');
   const titleText = title.textContent.trim();
   title.setAttribute('aria-label', titleText);
-  title.replaceChildren(...[...titleText].map((ch, i) => {
-    if (ch === ' ') return ' ';
-    const letter = document.createElement('span');
-    letter.className = 'letter';
-    letter.style.setProperty('--i', i);
-    letter.setAttribute('aria-hidden', 'true');
-    letter.textContent = ch;
-       letter.dataset.ch = ch;
-    return letter;
+  let n = 0;
+  title.replaceChildren(...titleText.split(' ').flatMap((word, w) => {
+    const box = document.createElement('span');
+    box.className = 'word';
+    box.setAttribute('aria-hidden', 'true');
+    for (const ch of word) {
+      const letter = document.createElement('span');
+      letter.className = 'letter';
+      letter.style.setProperty('--i', n++);
+      letter.dataset.ch = ch;
+      letter.textContent = ch;
+      box.append(letter);
+    }
+    n++;
+    return w ? [' ', box] : [box];
   }));
 
     // управление с заблокированного экрана
