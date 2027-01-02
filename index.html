@@ -1154,7 +1154,10 @@
   let grabY = null, barTimer;
 
   // дорожка не заезжает на кружки сверху и снизу
-  const track = () => ({ top: 70, height: window.innerHeight - 160 });
+  const barProbe = document.createElement('div');
+  barProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.append(barProbe);
+  const track = () => ({ top: 70, height: barProbe.offsetHeight - 160 });
   const scrollRange = () => document.documentElement.scrollHeight - window.innerHeight;
 
   function placeBar() {
@@ -1482,7 +1485,10 @@
   };
 
   // мягкое приседание: быстро уходит и долго, плавно возвращается
+    let bouncedAt = -2000;
   function edgeBounce(depth) {
+    if (performance.now() - bouncedAt < 900) return;
+    bouncedAt = performance.now();
     const T = 130, total = 1100;
     const frames = [];
     for (let i = 0; i <= 44; i++) {
@@ -1537,6 +1543,24 @@
   ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(n => window.addEventListener(n, e => {
     if (!bar.contains(e.target)) stopFling();
   }, { passive: true }));
+
+    // приседание, когда страница сама долетела до края после движения пальцем
+  if (!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
+    let prevY = window.scrollY, prevT = performance.now();
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY, now = performance.now();
+      const v = (y - prevY) / Math.max(now - prevT, 8);
+      const top = y <= 1 && prevY > 1;
+      const end = y >= scrollRange() - 1 && prevY < scrollRange() - 1;
+      prevY = y;
+      prevT = now;
+      // вдали от верха отключаем родной эффект, чтобы не было двойного
+      document.documentElement.style.overscrollBehaviorY = y > 200 ? 'none' : '';
+      if (grabY !== null || flingFrame || !((top && v < -.5) || (end && v > .5))) return;
+      const depth = Math.min(90, 24 + Math.abs(v) * 10);
+      edgeBounce(top ? depth : -depth);
+    }, { passive: true });
+  }
 </script>
  
 </body>
