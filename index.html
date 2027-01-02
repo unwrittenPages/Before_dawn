@@ -1279,7 +1279,7 @@
     hold();
     if (audio.paused || leaving) {
       leaving = false;
-      if (audio.paused) audio.volume = 0;
+            if (audio.paused) audio.volume = 0.1;
       audio.play();
       play.classList.add('playing');
       fade(1, 400);
