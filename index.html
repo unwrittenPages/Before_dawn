@@ -174,7 +174,7 @@
     .player #play { width: 2.3rem; }
     .sizer button { min-width: 56px; height: 42px; }
   }
-  @media screen and (max-width: 380px) { .player .time { display: none; } }
+  @media screen and (max-width: 320px) { .player .time { display: none; } }
   @media print { .sizer { display: none; } }
    .sizer #theme svg { margin: 0 auto; }
 
@@ -1473,6 +1473,59 @@
     seekDot.classList.remove('grab');
   }));
   seek.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    // бросок полосы прокрутки: летит по инерции, у края пружинит
+  let flingFrame = 0, trail = [];
+  const stopFling = () => { cancelAnimationFrame(flingFrame); flingFrame = 0; };
+
+  function edgeBounce(push) {
+    document.querySelector('main').animate([
+      { transform: 'none' },
+      { transform: `translateY(${push}px)`, offset: .3 },
+      { transform: `translateY(${-push * .2}px)`, offset: .65 },
+      { transform: 'none' }
+    ], { duration: 600, easing: 'ease-out' });
+  }
+
+  function fling(speed) {
+    let y = window.scrollY, last = performance.now();
+    const step = now => {
+      const dt = Math.min(Math.max(now - last, 0), 40);
+      last = now;
+      y += speed * dt;
+      speed *= Math.exp(-dt / 325);          // трение: больше число, дольше летит
+      const max = scrollRange();
+      if (y <= 0 || y >= max) {
+        window.scrollTo({ top: y <= 0 ? 0 : max, behavior: 'instant' });
+        const push = Math.min(45, 12 + Math.abs(speed) * 3);
+        edgeBounce(y <= 0 ? push : -push);
+        flingFrame = 0;
+        return;
+      }
+      window.scrollTo({ top: y, behavior: 'instant' });
+      flingFrame = Math.abs(speed) > .04 ? requestAnimationFrame(step) : 0;
+    };
+    flingFrame = requestAnimationFrame(step);
+  }
+
+  bar.addEventListener('pointerdown', e => {
+    stopFling();
+    trail = [[e.timeStamp, e.clientY]];
+  });
+  bar.addEventListener('pointermove', e => {
+    if (grabY === null) return;
+    trail.push([e.timeStamp, e.clientY]);
+    while (trail.length > 2 && e.timeStamp - trail[0][0] > 100) trail.shift();
+  });
+  bar.addEventListener('pointerup', e => {
+    const first = trail[0], end = trail[trail.length - 1];
+    if (!first || trail.length < 2 || e.timeStamp - end[0] > 80) return;  // палец остановился
+    const finger = (end[1] - first[1]) / Math.max(end[0] - first[0], 1);
+    if (Math.abs(finger) < .15) return;                                  // медленно: не летим
+    fling(finger * scrollRange() / (track().height - bar.offsetHeight));
+  });
+  ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(n => window.addEventListener(n, e => {
+    if (!bar.contains(e.target)) stopFling();
+  }, { passive: true }));
 </script>
  
 </body>
